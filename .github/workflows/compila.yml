@@ -1,0 +1,88 @@
+# Compila GPU Monitor, mette il DMG in sito/scarica/ con l'impronta SHA-256, salva su main e avvia «Pubblica su Aruba»
+# (i salvataggi fatti da Actions non lo avviano da soli). Il repository è pubblico: i minuti macOS sono gratuiti.
+name: Compila GPU Monitor
+
+on:
+  push:
+    branches: [main]
+    paths: ['Sources/**', 'Package.swift', 'scripts/**', '.github/workflows/compila.yml']
+  workflow_dispatch: {}
+
+concurrency:
+  group: compila-gpu-monitor
+  cancel-in-progress: true
+
+permissions:
+  contents: write   # salvare il DMG compilato
+  actions: write    # avviare la pubblicazione
+
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Compila l'app
+        run: bash scripts/package-app.sh
+      - name: Crea il DMG con la guida di installazione
+        run: |
+          bash scripts/package-dmg.sh
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "dist/GPU Monitor.app/Contents/Info.plist" > dist/versione-mac.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: gpu-monitor
+          path: |
+            dist/GPU-Monitor-macOS-Apple-Silicon.dmg
+            dist/versione-mac.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  salva:
+    needs: mac
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: gpu-monitor
+          path: compilati
+      - name: Copia il DMG e scrivi versione.json
+        run: |
+          set -euo pipefail
+          mkdir -p sito/scarica
+          cp compilati/GPU-Monitor-macOS-Apple-Silicon.dmg sito/scarica/
+          python3 - <<'PY'
+          import datetime, hashlib, json, os
+          p = 'sito/scarica/GPU-Monitor-macOS-Apple-Silicon.dmg'
+          dati = open(p, 'rb').read()
+          info = {
+              'compilata': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
+              'commit': os.environ.get('GITHUB_SHA', '')[:7],
+              'mac': {'file': os.path.basename(p), 'versione': open('compilati/versione-mac.txt').read().strip(),
+                      'byte': len(dati), 'sha256': hashlib.sha256(dati).hexdigest()},
+          }
+          with open('sito/scarica/versione.json', 'w') as f:
+              json.dump(info, f, indent=2)
+              f.write('\n')
+          print(json.dumps(info, indent=2))
+          PY
+      - name: Salva su main
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add sito/scarica
+          git commit -m "GPU Monitor: nuova compilazione (${GITHUB_SHA::7})"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::Non riesco a salvare su main"; exit 1
+      - name: Avvia la pubblicazione su Aruba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pubblica.yml --ref main --repo "$GITHUB_REPOSITORY"
