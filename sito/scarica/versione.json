@@ -1,10 +1,10 @@
 {
-  "compilata": "2026-12-29T14:33:54Z",
-  "commit": "a05ebee",
+  "compilata": "2026-12-29T17:15:43Z",
+  "commit": "5b4a1d1",
   "mac": {
     "file": "GPU-Monitor-macOS-Apple-Silicon.dmg",
-    "versione": "0.2.0",
-    "byte": 184616,
-    "sha256": "d2d916ec46a6866c7b6cd285c7fc34dc8c00431e5aecb561a222db6000f97e06"
+    "versione": "0.2.1",
+    "byte": 361206,
+    "sha256": "f6c2b8423d4121696f100232f5babab19155a25581471b032f87200639bc27c2"
   }
 }
