@@ -6,7 +6,12 @@ on:
   push:
     branches: [main]
     paths: ['Sources/**', 'Package.swift', 'scripts/**', '.github/workflows/compila.yml']
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      pubblica:
+        description: Dopo la compilazione pubblica anche sul sito
+        type: boolean
+        default: false
 
 concurrency:
   group: compila-gpu-monitor
@@ -83,6 +88,7 @@ jobs:
           done
           echo "::error::Non riesco a salvare su main"; exit 1
       - name: Avvia la pubblicazione su Aruba
+        if: github.event_name == 'push' || inputs.pubblica
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pubblica.yml --ref main --repo "$GITHUB_REPOSITORY"

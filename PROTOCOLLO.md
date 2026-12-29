@@ -12,8 +12,6 @@ Base URL: `http://127.0.0.1:47831`
 
 - `https://tornil.it`
 - `https://www.tornil.it`
-- `http://localhost:8000`
-- `http://127.0.0.1:8000`
 
 L'agente deve rifiutare ogni altra origine e deve ascoltare soltanto su loopback.
 

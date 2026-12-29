@@ -10,8 +10,7 @@ import Network
 import SwiftUI
 
 private let allowedOrigins: Set<String> = [
-  "https://tornil.it", "https://www.tornil.it",
-  "http://localhost:8000", "http://127.0.0.1:8000"
+  "https://tornil.it", "https://www.tornil.it"
 ]
 
 private func registryProperties(_ entry: io_registry_entry_t) -> [String: Any] {
